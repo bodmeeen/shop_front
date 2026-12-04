@@ -13,7 +13,6 @@
             <th class="p-3 border-b border-gray-200 font-semibold">Прізвище</th>
             <th class="p-3 border-b border-gray-200 font-semibold">Роль</th>
             <th class="p-3 border-b border-gray-200 font-semibold">Електронна адреса</th>
-            <th class="p-3 border-b border-gray-200 font-semibold">Хеш пароля</th>
             <th class="p-3 border-b border-gray-200 font-semibold">Номер телефону</th>
             <th class="p-3 border-b border-gray-200"></th>
           </tr>
@@ -26,7 +25,6 @@
             <td class="p-3 text-gray-600">{{ user.last_name }}</td>
             <td class="p-3 text-gray-500 ">{{ user.role }}</td>
             <td class="p-3 text-gray-600 font-bold">{{ user.email }}</td>
-            <td class="p-3 text-gray-600 font-bold">{{ user.password_hash}}</td>
             <td class="p-3 text-gray-600 font-bold">{{ user.phone_number }}</td>
             <td class="text-center align-middle p-2">
               <button
@@ -50,11 +48,10 @@ const emit = defineEmits(['userDeleted'])
 interface User {
   id: number,
   first_name: string,
-  last_name: string,
-  role: string,
+  last_name: string | null,
+  role: string | null,
   email: string,
-  password_hash: string,
-  phone_number: string
+  phone_number: string | null
 }
 
 async function deleteUser(id: number) {
@@ -63,16 +60,14 @@ async function deleteUser(id: number) {
     return;
   }
   try {
-    const response = await api.delete(`/users/${id}`)
+    const response = await api.delete(`/admin/users/${id}`)
 
     if (response.status >= 200 && response.status < 300) {
-      console.log("Користувача усішно видалено")
       emit('userDeleted')
-    } else {
-      console.error("Бекенд повернув помилку")
     }
-  } catch (err) {
+  } catch (err: any) {
       console.error("Помилка мережі: ", err)
+      alert(err.response?.data?.message || "Не вдалося видалити користувача")
   }
 }
 

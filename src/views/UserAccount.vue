@@ -141,15 +141,18 @@
               class="bg-gray-50 border border-gray-200 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-sm transition-shadow"
             >
               <div>
-                <div class="flex items-center gap-3 mb-1">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
                   <span class="font-bold text-gray-900 text-lg">Замовлення #{{ order.id }}</span>
-                  <span :class="getStatusColor(order.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold">
-                    {{ order.status }}
+                  <span :class="getOrderStatusBadgeClass(order.status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                    {{ getOrderStatusLabel(order.status) }}
+                  </span>
+                  <span :class="getPaymentStatusBadgeClass(order.payment_status)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                    {{ getPaymentStatusLabel(order.payment_status) }}
                   </span>
                 </div>
                 <div class="text-sm text-gray-500 mt-2 space-y-1">
-                  <p>Дата: <span class="text-gray-700 font-medium">{{ formatDate(order.created_at) }}</span></p>
-                  <p>Сума: <span class="text-gray-900 font-bold">{{ order.total_price / 100 }} грн</span></p>
+                  <p>Дата: <span class="text-gray-700 font-medium">{{ formatOrderDate(order.created_at) }}</span></p>
+                  <p>Сума: <span class="text-gray-900 font-bold">{{ (order.total_price / 100).toFixed(2) }} грн</span></p>
                 </div>
               </div>
 
@@ -185,10 +188,12 @@
           </div>
           
           <div v-else-if="orderDetails">
-            <div class="mb-6 bg-gray-50 p-4 rounded-lg text-sm text-gray-700">
+            <div class="mb-6 bg-gray-50 p-4 rounded-lg text-sm text-gray-700 space-y-1">
               <p><span class="font-semibold">Отримувач:</span> {{ orderDetails.order.customer_first_name }} {{ orderDetails.order.customer_last_name }}</p>
               <p><span class="font-semibold">Телефон:</span> {{ orderDetails.order.customer_phone }}</p>
-              <p><span class="font-semibold">Адреса доставки:</span> {{ orderDetails.order.delivery_info }}</p>
+              <p><span class="font-semibold">Доставка:</span> {{ getDeliveryMethodLabel(orderDetails.order.delivery_method) }} — {{ orderDetails.order.delivery_info }}</p>
+              <p><span class="font-semibold">Оплата:</span> {{ getPaymentMethodLabel(orderDetails.order.payment_method) }} ({{ getPaymentStatusLabel(orderDetails.order.payment_status) }})</p>
+              <p v-if="orderDetails.order.comment"><span class="font-semibold">Коментар:</span> {{ orderDetails.order.comment }}</p>
             </div>
 
             <h4 class="font-bold text-gray-900 mb-3">Товари:</h4>
@@ -221,7 +226,16 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '@/axios'; 
+import api from '@/axios';
+import {
+  getOrderStatusLabel,
+  getOrderStatusBadgeClass,
+  getPaymentStatusLabel,
+  getPaymentStatusBadgeClass,
+  getDeliveryMethodLabel,
+  getPaymentMethodLabel,
+  formatOrderDate,
+} from '@/utils/orderLabels';
 
 const router = useRouter();
 
@@ -356,7 +370,8 @@ const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userRole');
-    localStorage.removeItem('userId'); 
+    localStorage.removeItem('userId');
+    window.dispatchEvent(new Event('auth-changed'));
     router.push('/login');
   }
 };
@@ -366,7 +381,11 @@ interface Order {
   customer_first_name: string;
   customer_last_name: string;
   customer_phone: string;
+  delivery_method: string;
   delivery_info: string;
+  payment_method: string;
+  payment_status: string;
+  comment: string | null;
   total_price: number;
   status: string;
   created_at: string;
@@ -398,34 +417,8 @@ const fetchOrders = async () => {
 
 onMounted(() => {
   fetchOrders();
-  fetchUserProfile(); 
+  fetchUserProfile();
 });
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return '';
-  
-  // Z тут для того щоб браузер зрозумів що це UTC та сам перевір час
-  const safeDateString = dateString.includes('T') ? dateString : dateString.replace(' ', 'T') + 'Z';
-  const date = new Date(safeDateString);
-  
-  return date.toLocaleString('uk-UA', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }); 
-};
-
-const getStatusColor = (status: string) => {
-  switch (status.toLowerCase()) {
-    case 'доставлено': return 'bg-green-100 text-green-800';
-    case 'в обробці': return 'bg-blue-100 text-blue-800';
-    case 'скасовано': return 'bg-red-100 text-red-800';
-    case 'new': return 'bg-yellow-100 text-yellow-800';
-    default: return 'bg-gray-200 text-gray-800';
-  }
-};
 
 const openOrderDetails = async (orderId: number) => {
   selectedOrderId.value = orderId;

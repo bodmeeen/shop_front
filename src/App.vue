@@ -3,14 +3,24 @@
     
     <header class="bg-slate-900 text-white shadow-soft border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-md"></div> 
-          <span class="text-lg sm:text-xl font-bold tracking-tight">Магазин</span>
-        </div>
+        <router-link to="/" class="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
+          <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-md flex items-center justify-center font-extrabold text-sm">
+            {{ storeConfig.name.charAt(0) }}
+          </div>
+          <span class="text-lg sm:text-xl font-bold tracking-tight">{{ storeConfig.name }}</span>
+        </router-link>
 
         <nav class="flex flex-wrap items-center justify-end gap-2 sm:gap-4 md:gap-6">
           <router-link to="/" class="text-slate-200 hover:text-white font-semibold text-sm sm:text-base">Вітрина</router-link>
-          <router-link to="/cart" class="text-slate-200 hover:text-white font-semibold text-sm sm:text-base">Кошик</router-link>
+          <router-link to="/cart" class="relative inline-flex items-center gap-1.5 text-slate-200 hover:text-white font-semibold text-sm sm:text-base">
+            <span>Кошик</span>
+            <span
+              v-if="cartCount > 0"
+              class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-xs font-bold text-white bg-blue-600 rounded-full"
+            >
+              {{ cartCount }}
+            </span>
+          </router-link>
           
           <div class="relative" ref="dropdownRef">
             <button 
@@ -66,16 +76,41 @@
       <router-view />
     </main>
 
-    <footer class="bg-slate-900 text-slate-300 py-8 mt-auto border-t border-slate-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col items-center">
-        <div class="flex flex-wrap justify-center gap-3 sm:gap-6 mb-4 text-sm sm:text-base">
-          <router-link to="/about_us" class="text-slate-300 hover:text-white hover:underline transition-colors">Про нас</router-link>
-          <router-link to="/delivery" class="text-slate-300 hover:text-white hover:underline transition-colors">Доставка</router-link>
-          <router-link to="/contact" class="text-slate-300 hover:text-white hover:underline transition-colors">Контакти</router-link>
+    <footer class="bg-slate-900 text-slate-300 py-10 mt-auto border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
+          <div>
+            <div class="text-lg font-bold text-white mb-2">{{ storeConfig.name }}</div>
+            <p class="text-sm text-slate-400 leading-relaxed mb-3">
+              {{ storeConfig.tagline }}.
+            </p>
+            <a :href="`tel:${storeConfig.phoneHref}`" class="text-sm font-semibold text-blue-400 hover:text-blue-300">
+              {{ storeConfig.phoneDisplay }}
+            </a>
+            <p class="text-xs text-slate-500 mt-1">{{ storeConfig.workingHours }}</p>
+          </div>
+
+          <div>
+            <div class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Покупцям</div>
+            <ul class="space-y-2 text-sm">
+              <li><router-link to="/about_us" class="text-slate-300 hover:text-white transition-colors">Про нас</router-link></li>
+              <li><router-link to="/delivery" class="text-slate-300 hover:text-white transition-colors">Доставка та оплата</router-link></li>
+              <li><router-link to="/returns" class="text-slate-300 hover:text-white transition-colors">Обмін та повернення</router-link></li>
+              <li><router-link to="/contact" class="text-slate-300 hover:text-white transition-colors">Контакти</router-link></li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Правова інформація</div>
+            <ul class="space-y-2 text-sm">
+              <li><router-link to="/offer" class="text-slate-300 hover:text-white transition-colors">Договір публічної оферти</router-link></li>
+              <li><router-link to="/privacy" class="text-slate-300 hover:text-white transition-colors">Політика конфіденційності</router-link></li>
+            </ul>
+          </div>
         </div>
 
-        <p class="text-xs sm:text-sm text-slate-400 text-center">
-          &copy; 2026 Магазин. Всі права захищено.
+        <p class="text-xs sm:text-sm text-slate-500 text-center pt-6">
+          &copy; {{ new Date().getFullYear() }} {{ storeConfig.name }}. Всі права захищено.
         </p>
       </div>
     </footer>
@@ -87,8 +122,11 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import ToastContainer from './ToastContainer.vue';
+import { useCart } from '@/composables/userCart';
+import { storeConfig } from '@/config/store';
 
 const router = useRouter();
+const { cartCount } = useCart();
 
 const isLoggedIn = ref(false);
 const userRole = ref<string | null>(null);
@@ -126,6 +164,7 @@ const logout = () => {
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userRole');
     localStorage.removeItem('userId'); 
+    window.dispatchEvent(new Event('auth-changed'));
     syncAuthState();
     closeDropdown(); 
     router.push('/'); 
@@ -136,10 +175,12 @@ onMounted(() => {
   syncAuthState();
   document.addEventListener('click', handleClickOutside);
   window.addEventListener('storage', syncAuthState);
+  window.addEventListener('auth-changed', syncAuthState);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside);
   window.removeEventListener('storage', syncAuthState);
+  window.removeEventListener('auth-changed', syncAuthState);
 });
 </script>

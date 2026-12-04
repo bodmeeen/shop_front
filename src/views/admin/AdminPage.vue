@@ -40,9 +40,15 @@
 
     <!-- Показується тільки якщо activeTab === 'products' -->
     <div v-if="activeTab === 'products'">
-      <ProductForm @productCreated="loadProducts" />
+      <ProductForm :categories="categories" @productCreated="loadProducts" />
       <hr class="my-8 border-gray-300" />
-      <ProductTable :products="products" @productDeleted="loadProducts" @productRestored="loadProducts" :categories="categories" />
+      <ProductTable
+        :products="products"
+        :categories="categories"
+        @productDeleted="loadProducts"
+        @productRestored="loadProducts"
+        @productUpdated="loadProducts"
+      />
     </div>
 
     <div v-if="activeTab === 'users'">
@@ -52,13 +58,17 @@
     </div>
 
     <div v-if="activeTab === 'orders'">
-      <OrderTable :orders="orders" />
+      <OrderTable :orders="orders" @orderUpdated="handleOrderUpdated" />
     </div>
     
     <div v-if="activeTab === 'categories'">
       <CategoryForm @categoryCreated="loadCategories" />
       <hr class="my-8 border-gray-300" />
-      <CategoryTable :categories="categories" />
+      <CategoryTable
+        :categories="categories"
+        @categoryUpdated="loadCategories"
+        @categoryDeleted="loadCategories"
+      />
     </div>
   </div>
     
@@ -107,7 +117,7 @@ const loadCategories = async () => {
 
 const loadUsers = async () => {
   try {
-    const response = await api.get('/users')
+    const response = await api.get('/admin/users')
     users.value = response.data
   } catch (err) {
     console.error("Помилка завантаження користувачів:", err)
@@ -120,6 +130,13 @@ const loadOrders = async () => {
     orders.value = response.data
   } catch (err) {
     console.error("Помилка завантаження замовлень:", err)
+  }
+}
+
+const handleOrderUpdated = ({ stockChanged }: { stockChanged: boolean }) => {
+  loadOrders()
+  if (stockChanged) {
+    loadProducts()
   }
 }
 

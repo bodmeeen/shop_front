@@ -22,12 +22,12 @@
         
         <div>
           <label class="block text-sm font-medium mb-1">Електронна адреса</label>
-          <input v-model="newUser.email" type="text" required class="w-full border p-2 rounded" /> <!-- Змінити type на email коли не треба буде тестувати -->
+          <input v-model="newUser.email" type="email" required class="w-full border p-2 rounded" />
         </div>
 
         <div>
           <label class="block text-sm font-medium mb-1">Пароль</label>
-          <input v-model="newUser.password" type="password" required class="w-full border p-2 rounded" />
+          <input v-model="newUser.password" type="password" minlength="6" required class="w-full border p-2 rounded" />
         </div>
 
         <div>
@@ -135,6 +135,7 @@ async function addUser() {
       localStorage.setItem('userId', userId)
     }
 
+    window.dispatchEvent(new Event('auth-changed'))
     isRegistered.value = true
     router.push('/profile')
   } catch (error: any) {

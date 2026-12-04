@@ -16,7 +16,7 @@
       <form @submit.prevent="authUser" class="space-y-4">
         <div>
           <label class="block text-sm font-medium mb-1">Електронна адреса</label>
-          <input v-model="loginUser.email" type="text" required class="w-full border p-2 rounded" />
+          <input v-model="loginUser.email" type="email" required class="w-full border p-2 rounded" />
         </div>
 
         <div>
@@ -101,6 +101,7 @@ async function authUser() {
       localStorage.setItem('userId', userId);
     }
 
+    window.dispatchEvent(new Event('auth-changed'));
     isConfirmed.value = true;
   } catch (error: any) {
     console.error('Помилка:', error)

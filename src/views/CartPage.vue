@@ -48,8 +48,9 @@
               </span>
               
               <button 
-                @click.stop="addToCart(item)" 
-                class="px-3 py-2 text-lg font-bold text-slate-700 hover:bg-slate-200 transition-colors"
+                @click.stop="handleIncreaseQuantity(item)" 
+                :disabled="item.quantity >= item.stock"
+                class="px-3 py-2 text-lg font-bold text-slate-700 hover:bg-slate-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >+</button>
             </div>
 
@@ -91,21 +92,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCart } from '../composables/userCart'
+import { resolveImageUrl } from '@/utils/media'
+import { useCart, type CartItem } from '../composables/userCart'
+import { useToast } from '@/composables/useToast'
 
-
-const { cart, addToCart, decreaseQuantity, removeFromCart, clearCart } = useCart()
+const { cart, increaseQuantity, decreaseQuantity, removeFromCart, clearCart } = useCart()
+const { addToast } = useToast()
 const router = useRouter()
 
 const totalPrice = computed(() => {
-  return cart.value.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0)
+  return cart.value.reduce((sum, item) => sum + (item.price * item.quantity), 0)
 })
 
-function resolveImageUrl(imageUrl?: string | null) {
-  if (!imageUrl) return '/rustacean-flat-happy.svg'
-  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) return imageUrl
-  if (imageUrl.startsWith('/')) return `http://localhost:3000${imageUrl}`
-  return imageUrl
+function handleIncreaseQuantity(item: CartItem) {
+  const result = increaseQuantity(item)
+  if (!result.added && result.reason === 'max_stock') {
+    addToast(`У наявності лише ${result.stock} шт. товару "${item.title}"`, 'info')
+  }
 }
 
 function goToCheckout() {

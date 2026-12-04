@@ -1,13 +1,16 @@
 <template>
     <div style="margin-bottom: 20px;">
       <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-8">
-        <h3>Додати користувача</h3>
+        <h3 class="text-lg font-semibold mb-4">Додати користувача</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <input v-model="newUser.first_name" placeholder="Ім'я користувача" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
           <input v-model="newUser.last_name" placeholder="Прізвище користувача" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
-          <input v-model="newUser.role" placeholder="Роль (по дефолту ''customer'')" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
-          <input v-model="newUser.email" placeholder="Електронна адреса" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
-          <input v-model="newUser.password_hash" placeholder="Хеш пароля" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
+          <select v-model="newUser.role" class="border border-gray-300 rounded p-2 bg-white focus:outline-none focus:border-blue-500">
+            <option value="customer">customer</option>
+            <option value="admin">admin</option>
+          </select>
+          <input v-model="newUser.email" type="email" placeholder="Електронна адреса" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
+          <input v-model="newUser.password" type="password" placeholder="Пароль (мін. 6 символів)" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
           <input v-model="newUser.phone_number" placeholder="Номер телефону" class="border border-gray-300 rounded p-2 focus:outline-none focus:border-blue-500" />
         </div>
         
@@ -22,37 +25,40 @@
 import { ref } from 'vue'
 import api from '@/axios'
 
-// Передача подій
 const emit = defineEmits(['userCreated'])
 
 const newUser = ref({
     first_name: '',
     last_name: '',
-    role: '',
+    role: 'customer',
     email: '',
-    password_hash: '',
+    password: '',
     phone_number: ''
 })
 
 async function addUser() {
-    if (!newUser.value.first_name || newUser.value.first_name.trim() === '') {
+    if (!newUser.value.first_name.trim()) {
       alert("Введіть ім'я користувача");
-      return; }
-    if (!newUser.value.last_name || newUser.value.last_name.trim() === '') {
-      alert("Введіть прізвище користувача");
-      return; }
+      return;
+    }
+    if (!newUser.value.email.trim()) {
+      alert("Введіть електронну адресу");
+      return;
+    }
+    if (newUser.value.password.length < 6) {
+      alert("Пароль повинен містити щонайменше 6 символів");
+      return;
+    }
   try {
-    const response = await api.post('/users', newUser.value)
+    const response = await api.post('/admin/users', newUser.value)
 
     if (response.status >= 200 && response.status < 300) {
-      console.log("Користувача успішно додано")
-      newUser.value = { first_name: '', last_name: '', role: '', email: '', password_hash: '', phone_number: ''}
+      newUser.value = { first_name: '', last_name: '', role: 'customer', email: '', password: '', phone_number: '' }
       emit('userCreated')
-    } else {
-      console.error("Бекенд повернув помилку")
     }
-  } catch (err) {
+  } catch (err: any) {
       console.error("Помилка мережі: ", err)
+      alert(err.response?.data?.message || "Не вдалося створити користувача")
   }
 }
 </script>
